@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KFC Promotions Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .promo-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .promo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .savings-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #EF4444;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-red-600">KFC Promotions</h1>
+                <p class="text-gray-600">Current deals and offers</p>
+            </div>
+            <a href="/" class="mt-4 md:mt-0 px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Chat
+            </a>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-lg shadow">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-red-100 text-red-600 mr-4">
+                        <i class="fas fa-tags text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm">Active Promotions</p>
+                        <p class="text-2xl font-bold">{{ promotions|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-green-100 text-green-600 mr-4">
+                        <i class="fas fa-percentage text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm">Average Savings</p>
+                        <p class="text-2xl font-bold">
+                            {% set savings = [] %}
+                            {% for promo in promotions %}
+                                {% set _ = savings.append(promo.savings|replace('% OFF', '')|float) %}
+                            {% endfor %}
+                            {% if savings %}
+                                {{ (savings|sum / savings|length)|round(1) }}%
+                            {% else %}
+                                0%
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-blue-100 text-blue-600 mr-4">
+                        <i class="far fa-clock text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm">Newest Promotion</p>
+                        <p class="text-lg font-bold truncate">
+                            {% if promotions %}
+                                {{ promotions[0].title }}
+                            {% else %}
+                                No promotions
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Insights -->
+        <div class="bg-white p-6 rounded-lg shadow mb-8">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-800">AI-Promotion Insights</h2>
+                <button onclick="refreshInsights()" class="text-blue-600 hover:text-blue-800">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+            <div id="promotionInsights" class="space-y-4">
+                <div class="flex justify-center items-center h-32">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Promotions Grid -->
+        <h2 class="text-2xl font-semibold text-gray-800 mb-6">Current Promotions</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for promo in promotions %}
+            <div class="bg-white rounded-lg overflow-hidden shadow-md promo-card relative">
+                <div class="savings-badge">{{ promo.savings }}</div>
+                <img src="{{ promo.image }}" alt="{{ promo.title }}" class="w-full h-48 object-cover">
+                <div class="p-6">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">{{ promo.title }}</h3>
+                        <div class="text-right">
+                            <span class="text-gray-500 line-through text-sm">{{ promo.original_price }}</span>
+                            <p class="text-red-600 font-bold text-xl">{{ promo.price }}</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 mb-4">{{ promo.description }}</p>
+                    <div class="flex items-center text-sm text-gray-500">
+                        <i class="far fa-clock mr-1"></i>
+                        <span>Valid until: {{ promo.valid_until }}</span>
+                    </div>
+                    <button class="mt-4 w-full bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg transition-colors">
+                        Get Deal <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-span-3 text-center py-12">
+                <i class="fas fa-tag text-4xl text-gray-300 mb-4"></i>
+                <p class="text-gray-500">No promotions available at the moment.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-12 text-center text-gray-500 text-sm">
+            <p>Last updated: {{ now().strftime('%B %d, %Y %I:%M %p') }}</p>
+            <p class="mt-2">Note: This is a demo. Actual promotions may vary.</p>
+        </div>
+    </div>
+
+    <script>
+        // Load insights when the page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPromotionInsights();
+        });
+
+        function loadPromotionInsights() {
+            const insightsContainer = document.getElementById('promotionInsights');
+            insightsContainer.innerHTML = `
+                <div class="flex justify-center items-center h-32">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                </div>
+            `;
+            
+            fetch('/get-promotion-insights')
+                .then(response => response.json())
+                .then(data => {
+                    insightsContainer.innerHTML = data.insights;
+                })
+                .catch(error => {
+                    console.error('Error loading insights:', error);
+                    insightsContainer.innerHTML = `
+                        <div class="p-4 bg-red-50 text-red-700 rounded-lg">
+                            Failed to load insights. Please try again later.
+                        </div>
+                    `;
+                });
+        }
+
+        function refreshInsights() {
+            loadPromotionInsights();
+        }
+    </script>
+</body>
+</html>
